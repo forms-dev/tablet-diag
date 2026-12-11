@@ -5115,7 +5115,7 @@ function verdictOf(t) {
   return st.includes("warn") ? "warn" : "pass";
 }
 var DIAG_API = "https://tablet-diag-api.tori-50b.workers.dev";
-var apiBase = () => localStorage.getItem("diag_api") || DIAG_API;
+var apiBase = () => location.hostname === "127.0.0.1" && localStorage.getItem("diag_api") || DIAG_API;
 var diagKey = () => localStorage.getItem("diag_key") || "";
 var testsOf = (t) => t.tests ?? TESTS;
 async function api(path, opt = {}) {
