@@ -1,0 +1,20 @@
+[
+ "app/__init__.py",
+ "app/adb.py",
+ "app/report.py",
+ "app/input_stream.py",
+ "app/tests/base.py",
+ "app/tests/basic.py",
+ "app/tests/connectivity.py",
+ "app/tests/display.py",
+ "app/tests/factory.py",
+ "app/tests/interactive.py",
+ "app/tests/media.py",
+ "app/tests/power.py",
+ "app/tests/sensors.py",
+ "app/tests/system.py",
+ "app/tests/__init__.py",
+ "webdiag.py",
+ "PySide6/__init__.py",
+ "PySide6/QtCore.py"
+]

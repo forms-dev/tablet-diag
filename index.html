@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>태블릿 진단</title>
+<style>
+:root{--bg:#ececec;--paper:#f5f5f5;--ink:#1d1d1f;--muted:#6e6e73;--line:#cfcfcf;
+  --pass:#34b350;--fail:#e5372c;--warn:#f2c200;--skip:#a1a1a6;--run:#1757d8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,"Apple SD Gothic Neo","Pretendard","Malgun Gothic",system-ui,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit}
+/* 삼성 진단: 남색 제목줄과 기기 탭 */
+.top{position:relative;display:flex;align-items:center;height:48px;padding:0 14px;background:#11162a;color:#9aa3b5;font-size:13px}
+.top h1{position:absolute;left:0;right:0;text-align:center;margin:0;font-size:14px;font-weight:500;letter-spacing:.03em;pointer-events:none}
+.top .sp{flex:1} .top .who{font-size:12px;margin-right:10px}
+.top #add{position:relative;border:0;border-radius:8px;background:#1a73d9;color:#fff;font-size:16px;font-weight:700;padding:8px 22px}
+.top #hist{position:relative;border:1px solid #4a5674;border-radius:8px;background:none;color:#dfe5f0;font-size:15px;font-weight:600;padding:7px 18px;margin-right:10px}
+.top #hist:hover{background:#1d2540}
+.crow[data-v=fail] i{color:var(--fail)} .crow[data-v=warn] i{color:#a67c00} .crow[data-v=pass] i{color:var(--pass)} .crow[data-v=stopped] i,.crow[data-v=run] i,.crow[data-v=idle] i{color:var(--muted)}
+.crow b{font-size:16px}
+.keyrow{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.top #add:hover{background:#2b82e6} .top #add:active{background:#1462bd}
+/* 연결: 하우징 각인 일련번호를 먼저 받고, 꽂힌 태블릿을 일련번호로 보여 준다 (사용자 12/10) */
+.conn{max-width:640px;margin:36px auto;padding:26px 30px;background:var(--paper);border:1px solid var(--line);border-radius:12px}
+.conn h2{margin:0 0 16px;font-size:22px;font-weight:600}
+.conn label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.conn .row{display:flex;gap:10px}
+.conn input{flex:1;font:600 22px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.04em;padding:12px 14px;border:2px solid #b9bec8;border-radius:8px;text-transform:uppercase}
+.conn input:focus{outline:0;border-color:#1a73d9}
+.btn.big{font-size:17px;font-weight:700;padding:0 28px;background:#1a73d9;border-color:#1a73d9;color:#fff}
+.btn.big:hover{background:#2b82e6}
+.cmsg{min-height:20px;margin:8px 0 0;font-size:14px;font-weight:600;color:var(--fail)}
+.conn h3{margin:18px 0 8px;font-size:14px;color:var(--muted)}
+.crow{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;margin-bottom:8px;border:1px solid var(--line);border-radius:10px;background:#fff;text-align:left}
+.crow:hover{border-color:#1a73d9;background:#f4f8fe}
+.crow b{font:700 20px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.04em}
+.crow span{flex:1;color:#3a3a3c} .crow i{font-style:normal;font-weight:700;color:#1a73d9}
+.crow.hit{border:2px solid var(--pass)}
+.crow:disabled{opacity:.5}
+.conn .link{border:0;background:none;color:#0a64d6;padding:4px 0;font-size:13px}
+.conn .none{color:var(--muted);margin:4px 0}
+.mm{margin:0;padding:12px 26px;background:#fdecea;color:#8c1d18;font-size:15px;font-weight:700;border-bottom:1px solid #f3c2bd}
+.tabs{display:flex;gap:6px;padding:4px 6px 0;background:#11162a}
+.tabs:empty{display:none}
+.tab{flex:1;max-width:340px;display:flex;align-items:center;gap:14px;padding:10px 16px;border:0;border-radius:6px 6px 0 0;
+  background:#c9ceda;color:#0b0d12;text-align:left;transition:background .15s}
+.tab:hover{background:#d6dae3}
+.tab.on{background:#efefef}
+.tab .sq{width:18px;height:18px;flex:none;background:var(--c,#8e939c)}
+.tab[data-s=run] .sq{--c:#1450d2} .tab[data-s=pass] .sq{--c:#2c9a46} .tab[data-s=fail] .sq{--c:#b3261e}
+.tab[data-s=warn] .sq{--c:#e0a800} .tab[data-s=gone] .sq{--c:#5b2b29}
+.tab b{font-size:14px;font-weight:800;letter-spacing:.02em}
+.tab .sn{font-size:12px;font-weight:600;color:#3d424b}
+.brand{display:flex;align-items:center;gap:12px;padding:12px 22px;background:#efefef;border-bottom:1px solid #d6d6d6}
+.brand svg{width:40px;height:40px}
+.brand b{font-size:19px;font-weight:500;line-height:1.15;color:#222}
+.empty{margin:90px auto;max-width:520px;text-align:center;color:var(--muted)}
+.empty h2{color:var(--ink);font-size:22px;font-weight:600}
+main{padding:0 0 40px}
+/* 애플 진단: 기기 정보와 '발견된 문제' */
+.head{display:flex;align-items:flex-start;padding:18px 26px 16px;margin:0 0 0;border-bottom:1px solid var(--line);background:var(--paper)}
+.dev{display:flex;gap:14px;align-items:center;padding-top:6px}
+.dev svg{width:62px;height:44px}
+.dev b{display:block;font-size:13px;font-weight:700} .dev span{display:block;font-size:12px;color:#3a3a3c;line-height:1.35}
+.head .sp{flex:1}
+.ttl{text-align:right}
+.ttl h2{margin:6px 0 6px;font-size:30px;font-weight:500;color:#2a2a2c;letter-spacing:-.01em}
+.ttl .s1{font-size:14px;color:#3a3a3c} .ttl .s2{font-size:11px;color:#55555a;margin-top:2px}
+#go{font-size:18px;font-weight:700;padding:11px 38px;border-radius:10px;background:#1a73d9;border-color:#1a73d9;color:#fff}
+#go:hover{background:#2b82e6} #go:disabled{background:#9db8dc;border-color:#9db8dc}
+.btn.again{margin-right:6px;padding:5px 16px;font-weight:600}
+.conn .ch{display:flex;align-items:center} .conn .ch h2{flex:1}
+.ttl .acts{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:10px}
+.done{position:absolute}
+.btn{border:1px solid #c5c5c7;border-radius:6px;padding:4px 16px;font-size:13px;background:#fff;color:#0a64d6;transition:background .12s}
+.btn:hover{background:#f2f6fd} .btn:active{background:#e4ecfa}
+.btn:disabled{opacity:.45;cursor:default}
+.bar{height:4px;background:#d9d9d9;border-radius:2px;overflow:hidden;width:160px}
+.bar i{display:block;height:100%;background:#0a64d6;transition:width .3s}
+.note{font-size:12px;color:var(--muted)}
+/* 애플 진단: 큰 네모 아이콘 판 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,126px);gap:30px 6px;padding:34px 40px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:center}
+.box{position:relative;width:86px;height:86px;border:1px solid #c4c4c4;border-radius:6px;background:#f3f3f3;display:grid;place-items:center;
+  box-shadow:0 1px 2px rgba(0,0,0,.06);transition:transform .12s,box-shadow .12s}
+.tile:hover .box{transform:translateY(-2px);box-shadow:0 6px 14px rgba(0,0,0,.10)}
+.tile.open .box{border-color:#8a8a8e;background:#fff}
+.box svg{width:38px;height:38px;stroke:#3b3b3d;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.badge{position:absolute;top:-12px;right:-12px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;
+  font-weight:800;font-size:14px;color:#0f3d18;background:var(--c)}
+.tile[data-s=pass] .badge{--c:var(--pass)} .tile[data-s=fail] .badge{--c:var(--fail);color:#fff} .tile[data-s=warn] .badge{--c:var(--warn);color:#5a4300}
+.tile[data-s=skip] .badge,.tile[data-s=wait] .badge{display:none}
+.tile[data-s=run] .badge{background:var(--bg);border:3px solid #cfdcf5;border-top-color:var(--run);animation:spin 1s linear infinite}
+.tile[data-s=wait] .box{opacity:.5}
+.tile .nm{font-size:12px;color:#4a4a4c;line-height:1.3}
+.tile .why{font-size:11.5px;font-weight:600;line-height:1.25;margin-top:-7px}
+.tile[data-s=fail] .why{color:#c4271e} .tile[data-s=warn] .why{color:#8a6a00} .tile[data-s=skip] .why{color:var(--skip);font-weight:500}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 타일 밑에 스르륵 열리는 세부 */
+.more{grid-column:1/-1;display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease;margin:-6px 0 0}
+.more.show{grid-template-rows:1fr}
+.more>div{overflow:hidden}
+.mi{background:#fafafa;border:1px solid #d2d2d2;border-radius:8px;padding:14px 18px}
+.mh{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.mh h3{margin:0;font-size:16px;font-weight:600} .mh .sp{flex:1}
+.x{border:0;background:none;color:#0a64d6;font-size:13px;padding:2px 4px}
+.chip{display:inline-block;white-space:nowrap;padding:1px 9px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff;background:var(--c,var(--skip))}
+.chip[data-s=pass]{--c:var(--pass)} .chip[data-s=fail]{--c:var(--fail)} .chip[data-s=warn]{--c:var(--warn);color:#5a4300} .chip[data-s=info]{--c:#9a9aa0}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+td,th{padding:7px 8px;border-bottom:1px solid #e4e4e4;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td:first-child{width:22%;color:var(--muted)} td.v{font-weight:600;word-break:break-all;width:34%}
+tr.bad td{background:#fdf0ef} tr.warn td{background:#fdf8e4} td.n{color:#3a3a3c;font-size:12.5px}
+.advice{margin-top:12px;padding:10px 14px;border-radius:8px;background:#fdf8e4;border:1px solid #eee0b0;font-size:13px}
+.sum{font-size:14px;margin:0 0 4px}
+/* 손 검사 판 */
+.ask{margin:20px 40px 0;background:#fff;border:1px solid #c9c9cc;border-radius:10px;padding:16px 20px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.ah{display:flex;gap:10px;align-items:baseline} .ah b{font-size:12px;color:#fff;background:#1757d8;border-radius:4px;padding:1px 7px}
+.ah span{font-size:17px;font-weight:600}
+.ask p{margin:8px 0 12px;font-size:14px;color:#3a3a3c}
+.ab{display:flex;gap:10px;align-items:center;margin-top:14px}
+.ab .btn{padding:7px 26px;font-size:14px;font-weight:600}
+.ab .ok{background:#34b350;border-color:#2c9a46;color:#fff} .ab .ok:hover{background:#2fa449}
+.ab .bad{color:#c4271e}
+.tg{display:grid;width:180px;gap:2px} .tg i{aspect-ratio:1;background:#e4e4e6;border-radius:2px} .tg i.on{background:#34b350}
+.kb{display:flex;gap:12px} .kb span{display:flex;flex-direction:column;align-items:center;min-width:110px;padding:12px;border:1px solid #d2d2d2;border-radius:8px;font-size:12px;color:var(--muted)}
+.kb span b{font-size:16px;color:var(--ink)} .kb span.on{border-color:#34b350;background:#effaf1;color:#1f7a34}
+dialog{border:0;border-radius:12px;padding:0;width:min(560px,94vw);box-shadow:0 24px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,24,30,.45)}
+.dh{display:flex;align-items:center;gap:14px;padding:14px 20px;border-bottom:1px solid var(--line)}
+.dh h3{margin:0;font-size:16px} .dh .sp{flex:1} .db{padding:14px 20px 20px}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>폼즈 태블릿 진단</h1>
+  <span class="sp"></span>
+  <span class="who" id="who"></span>
+  <button id="hist">기록 보기</button>
+  <button id="add">+ 태블릿 연결</button>
+</header>
+<nav class="tabs" id="tabs" aria-label="연결된 태블릿"></nav>
+<div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="7" width="34" height="26" rx="4" fill="#1a73d9"/><rect x="7" y="11" width="26" height="18" rx="1.5" fill="#fff"/><path d="M12 20h4l2-5 4 10 2-5h4" fill="none" stroke="#1a73d9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>태블릿<br>진단</b></div>
+<main id="main">
+  <section class="conn" id="histp" hidden>
+    <div class="ch"><h2>진단 기록</h2><button class="x" id="hclose">닫기</button></div>
+    <label for="qsn">일련번호 (하우징 각인이나 시스템 번호)</label>
+    <div class="row"><input id="qsn" autocomplete="off" spellcheck="false" placeholder="예: TN2511TT16246"><button class="btn big" id="qgo">찾기</button></div>
+    <p class="cmsg" id="qmsg"></p>
+    <div id="qlist"></div>
+    <div class="keyrow"><label for="dkey">진단 키</label><p class="note" id="dkeyst"></p>
+      <div class="row"><input id="dkey" type="password" autocomplete="off" placeholder="받은 진단 키"><button class="btn" id="dkeysave">넣기</button></div></div>
+  </section>
+  <section class="conn" id="conn" hidden>
+    <div class="ch"><h2>태블릿 연결</h2><button class="x" id="cclose" hidden>닫기</button></div>
+    <label for="hsn">하우징에 새겨진 일련번호</label>
+    <div class="row"><input id="hsn" autocomplete="off" spellcheck="false" placeholder="예: TN2511TT16246"><button class="btn big" id="hgo">연결</button></div>
+    <p class="cmsg" id="cmsg"></p>
+    <h3>꽂혀 있는 태블릿</h3>
+    <div id="clist"></div>
+    <button class="link" id="other">목록에 없어요 (크롬 창에서 찾기)</button>
+    <p class="note">USB 케이블로 태블릿(PCB 포트)을 이 PC에 꽂으세요. TabletDiag가 켜져 있으면 먼저 끄세요.</p>
+  </section>
+</main>
+<dialog id="detail"></dialog>
+<script type="module" src="diag.app.js"></script>
+</body>
+</html>
